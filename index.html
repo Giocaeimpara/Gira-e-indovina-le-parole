@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>La Ruota delle Parole 🎡</title>
+<style>
+  :root {
+    --bg: #120b29; --panel: #1f1447; --gold: #ffd166; --pink: #ef476f;
+    --cyan: #06d6a0; --blue: #118ab2; --white: #ffffff; --text: #101820;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at top, #2b1963, var(--bg));
+    color: var(--white); height: 100dvh; overflow: hidden; display: flex; flex-direction: column;
+  }
+  header {
+    background: #0d071f; padding: 6px 12px; display: flex; justify-content: space-between;
+    align-items: center; border-bottom: 2px solid var(--gold); flex-shrink: 0;
+  }
+  header h1 { margin: 0; font-size: 1.15rem; color: var(--gold); }
+  #score-box {
+    background: var(--gold); color: var(--text); font-weight: 900; font-size: 1.15rem;
+    padding: 4px 12px; border-radius: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  }
+  #cat-banner {
+    background: var(--blue); color: #fff; text-align: center; padding: 8px 10px;
+    font-size: 1.15rem; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.3); flex-shrink: 0;
+  }
+  main { flex: 1; display: flex; flex-direction: column; padding: 8px; gap: 8px; overflow: hidden; }
+  #board-wrap {
+    flex: 1.1; background: #0a3d2e; border: 4px solid var(--gold); border-radius: 14px;
+    padding: 10px 6px; display: flex; flex-direction: column; justify-content: center;
+    align-items: center; gap: 8px; box-shadow: inset 0 0 20px rgba(0,0,0,0.6); overflow: hidden;
+  }
+  .word-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+  .tile {
+    width: clamp(28px, 7.6vw, 48px); height: clamp(36px, 9.5vw, 58px);
+    background: #146b50; border: 2px solid #25a17a; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(1.35rem, 6vw, 2.2rem); font-weight: 900; color: var(--text);
+    transition: transform 0.25s ease, background 0.25s ease;
+  }
+  .tile.letter { background: #ffffff; border-color: #d9d9d9; box-shadow: 0 3px 0 #999; }
+  .tile.revealed { transform: scale(1.06); background: #fffbe6; }
+  .tile.space { width: 14px; background: transparent; border: none; }
+  #status-msg {
+    text-align: center; font-size: 1.05rem; font-weight: 800; color: var(--gold);
+    min-height: 26px; flex-shrink: 0;
+  }
+  #bottom-area { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+  #wheel-section { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  #wheel-container { position: relative; width: 130px; height: 130px; flex-shrink: 0; }
+  #pointer {
+    position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0; border-left: 11px solid transparent; border-right: 11px solid transparent;
+    border-top: 20px solid var(--pink); z-index: 5; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.6));
+  }
+  canvas#wheel { width: 100%; height: 100%; border-radius: 50%; border: 3px solid var(--gold); box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+  .main-btns { display: flex; flex-direction: column; gap: 7px; flex: 1; max-width: 240px; }
+  .btn {
+    border: none; border-radius: 10px; padding: 11px 10px; font-size: 1rem; font-weight: 900;
+    color: #fff; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,0.35); text-transform: uppercase;
+  }
+  .btn:active { transform: translateY(2px); box-shadow: none; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  .btn-spin { background: var(--pink); }
+  .btn-vowel { background: #f77f00; }
+  .btn-solve { background: var(--cyan); color: var(--text); }
+  .btn-new { background: var(--blue); }
+  #keyboard { display: flex; flex-direction: column; gap: 4px; background: var(--panel); padding: 6px; border-radius: 10px; }
+  .kb-row { display: flex; justify-content: center; gap: 4px; }
+  .key {
+    flex: 1; max-width: 42px; height: 40px; background: #fff; border: none; border-radius: 6px;
+    font-size: 1.15rem; font-weight: 900; color: var(--text); box-shadow: 0 2px 0 #888; cursor: pointer;
+  }
+  .key.vowel { background: #ffe8cc; color: #b85d00; }
+  .key:disabled { opacity: 0.25; cursor: default; box-shadow: none; }
+  @media (orientation: landscape) {
+    main { flex-direction: row; padding: 8px 14px; gap: 14px; }
+    #board-wrap { flex: 1.3; height: 100%; }
+    .tile { width: clamp(28px, 4.5vw, 52px); height: clamp(36px, 7.5vh, 62px); font-size: clamp(1.3rem, 4vh, 2.3rem); }
+    #bottom-area { flex: 1; justify-content: space-between; height: 100%; }
+    #wheel-container { width: 120px; height: 120px; }
+    .key { height: 34px; font-size: 1rem; }
+  }
+  .modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none;
+    align-items: center; justify-content: center; z-index: 100; padding: 20px;
+  }
+  .modal-card {
+    background: #fff; color: var(--text); border: 4px solid var(--gold); border-radius: 16px;
+    padding: 22px; text-align: center; max-width: 400px; width: 100%;
+  }
+  .modal-card h2 { margin: 0 0 10px; color: #1f1447; font-size: 1.5rem; }
+  #solve-input {
+    width: 100%; padding: 12px; font-size: 1.2rem; font-weight: 800; text-transform: uppercase;
+    border: 3px solid var(--blue); border-radius: 10px; margin-bottom: 12px; text-align: center;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎡 La Ruota delle Parole</h1>
+  <div id="score-box">💰 0 €</div>
+</header>
+<div id="cat-banner">INDIZIO: <span id="cat-text">...</span></div>
+<main>
+  <div id="board-wrap"></div>
+  <div id="bottom-area">
+    <div id="status-msg">Gira la ruota per iniziare!</div>
+    <div id="wheel-section">
+      <div id="wheel-container">
+        <div id="pointer"></div>
+        <canvas id="wheel" width="260" height="260"></canvas>
+      </div>
+      <div class="main-btns">
+        <button class="btn btn-spin" id="btn-spin" onclick="spinWheel()">🎡 Gira Ruota</button>
+        <button class="btn btn-vowel" id="btn-vowel" onclick="enableVowels()">🅰️ Vocale (250€)</button>
+        <button class="btn btn-solve" onclick="openSolveModal()">💡 Soluzione</button>
+      </div>
+    </div>
+    <div id="keyboard">
+      <div class="kb-row" id="kb-1"></div>
+      <div class="kb-row" id="kb-2"></div>
+      <div class="kb-row" id="kb-3"></div>
+    </div>
+  </div>
+</main>
+<div class="modal" id="solve-modal">
+  <div class="modal-card">
+    <h2>💡 Scrivi la Soluzione</h2>
+    <p style="margin:0 0 10px;font-weight:600;" id="modal-cat"></p>
+    <input type="text" id="solve-input" placeholder="SCRIVI QUI LA FRASE..." autocomplete="off">
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-reset" style="flex:1;background:#666;" onclick="closeSolveModal()">Annulla</button>
+      <button class="btn btn-solve" style="flex:1;" onclick="checkSolution()">Conferma</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="win-modal">
+  <div class="modal-card">
+    <h2>🎉 FRASE ESATTA! 🎉</h2>
+    <p id="win-phrase" style="font-size:1.25rem;font-weight:900;color:#0a3d2e;"></p>
+    <p id="win-score" style="font-size:1.15rem;font-weight:800;color:#d97706;"></p>
+    <button class="btn btn-new" style="width:100%;padding:14px;font-size:1.1rem;" onclick="newGame()">✨ Nuova Frase</button>
+  </div>
+</div>
+<script>
+const PHRASES = new Array(
+  { cat: "PROVERBIO ITALIANO", text: "CHI DORME NON PIGLIA PESCI" },
+  { cat: "MODO DI DIRE", text: "AVERE LE MANI IN PASTA" },
+  { cat: "CUCINA E TRADIZIONE", text: "PIZZA MARGHERITA CON BASILICO" },
+  { cat: "PROVERBIO", text: "IL MATTINO HA L ORO IN BOCCA" },
+  { cat: "NATURA E STAGIONI", text: "DOPO LA TEMPESTA ESCE IL SOLE" },
+  { cat: "VIAGGI E MERAVIGLIE", text: "TUTTE LE STRADE PORTANO A ROMA" },
+  { cat: "MODO DI DIRE", text: "ESSERE AL SETTIMO CIELO" },
+  { cat: "PROVERBIO", text: "TRA IL DIRE E IL FARE C E DI MEZZO IL MARE" },
+  { cat: "SAGGEZZA POPOLARE", text: "RIDERE FA BUON SANGUE" },
+  { cat: "ANIMALI SIMPATICI", text: "PRENDERE DUE PICCIONI CON UNA FAVA" },
+  { cat: "PROVERBIO", text: "NON TUTTO IL MALE VIENE PER NUOCERE" },
+  { cat: "TEMPO LIBERO", text: "UN LIBRO APERTO E UN TESORO" }
+);
+const VOWELS = new Array("A", "E", "I", "O", "U");
+const VOWEL_COST = 250;
+const WEDGES = new Array(
+  { label: "300€", val: 300, color: "#ef476f" },
+  { label: "500€", val: 500, color: "#ffd166" },
+  { label: "PASSA", val: "PASS", color: "#8d99ae" },
+  { label: "400€", val: 400, color: "#06d6a0" },
+  { label: "1000€", val: 1000, color: "#118ab2" },
+  { label: "BANCAROTTA", val: "BANK", color: "#1b1b1b" },
+  { label: "250€", val: 250, color: "#f77f00" },
+  { label: "600€", val: 600, color: "#9b5de5" }
+);
+let currentPhrase = "", currentCat = "", revealed = new Set(), usedLetters = new Set();
+let score = 0, currentSpinVal = 0, mode = "SPIN", wheelAngle = 0, spinning = false;
+function drawWheel() {
+  const canvas = document.getElementById("wheel"), ctx = canvas.getContext("2d");
+  const cx = 130, cy = 130, r = 126, arc = (2 * Math.PI) / WEDGES.length;
+  ctx.clearRect(0, 0, 260, 260);
+  WEDGES.forEach((w, i) => {
+    const start = wheelAngle + i * arc;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, start, start + arc);
+    ctx.fillStyle = w.color; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(start + arc / 2);
+    ctx.textAlign = "right"; ctx.fillStyle = w.val === "BANK" ? "#fff" : "#101820";
+    ctx.font = "900 17px sans-serif";
+    ctx.fillText(w.label, r - 12, 6);
+    ctx.restore();
+  });
+}
+function updateUI() {
+  document.getElementById("score-box").textContent = "💰 " + score + " €";
+  document.getElementById("btn-spin").disabled = spinning || mode === "CONSONANT";
+  const hasUnrevealedVowel = VOWELS.some(v => currentPhrase.includes(v) && !usedLetters.has(v));
+  document.getElementById("btn-vowel").disabled = spinning || score < VOWEL_COST || !hasUnrevealedVowel || mode === "VOWEL";
+  document.querySelectorAll(".key").forEach(btn => {
+    const l = btn.dataset.k, isV = VOWELS.includes(l);
+    if (usedLetters.has(l)) { btn.disabled = true; return; }
+    if (mode === "CONSONANT") btn.disabled = isV;
+    else if (mode === "VOWEL") btn.disabled = !isV;
+    else btn.disabled = true;
+  });
+}
+function buildBoard() {
+  const wrap = document.getElementById("board-wrap");
+  wrap.innerHTML = "";
+  const words = currentPhrase.split(" ");
+  let line = new Array(), lines = new Array(), len = 0;
+  words.forEach(w => {
+    if (len + w.length > 13 && line.length > 0) { lines.push(line); line = new Array(); len = 0; }
+    line.push(w); len += w.length + 1;
+  });
+  if (line.length > 0) lines.push(line);
+  lines.forEach(rowWords => {
+    const rowDiv = document.createElement("div"); rowDiv.className = "word-row";
+    rowWords.forEach((word, wIdx) => {
+      for (let i = 0; i < word.length; i++) {
+        const ch = word[i], tile = document.createElement("div");
+        tile.className = "tile letter";
+        if (revealed.has(ch)) { tile.textContent = ch; tile.classList.add("revealed"); }
+        rowDiv.appendChild(tile);
+      }
+      if (wIdx < rowWords.length - 1) {
+        const sp = document.createElement("div"); sp.className = "tile space"; rowDiv.appendChild(sp);
+      }
+    });
+    wrap.appendChild(rowDiv);
+  });
+}
+function buildKeyboard() {
+  const rows = new Array("QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM");
+  rows.forEach((str, idx) => {
+    const container = document.getElementById("kb-" + (idx + 1)); container.innerHTML = "";
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i], btn = document.createElement("button");
+      btn.className = "key" + (VOWELS.includes(ch) ? " vowel" : "");
+      btn.dataset.k = ch; btn.textContent = ch;
+      btn.onclick = () => pickLetter(ch);
+      container.appendChild(btn);
+    }
+  });
+}
+function spinWheel() {
+  if (spinning) return;
+  spinning = true; mode = "SPIN"; updateUI();
+  document.getElementById("status-msg").textContent = "La ruota gira...";
+  const extra = (4 + Math.random() * 4) * 2 * Math.PI;
+  const startAngle = wheelAngle, duration = 2200, startTime = performance.now();
+  function animate(now) {
+    const elapsed = now - startTime, t = Math.min(elapsed / duration, 1);
+    const ease = 1 - Math.pow(1 - t, 3);
+    wheelAngle = startAngle + extra * ease;
+    drawWheel();
+    if (t < 1) requestAnimationFrame(animate);
+    else {
+      spinning = false;
+      const arc = (2 * Math.PI) / WEDGES.length;
+      const norm = ((1.5 * Math.PI - wheelAngle) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+      const wedge = WEDGES[Math.floor(norm / arc)];
+      handleWedge(wedge);
+    }
+  }
+  requestAnimationFrame(animate);
+}
+function handleWedge(w) {
+  if (w.val === "BANK") {
+    score = 0; mode = "SPIN";
+    document.getElementById("status-msg").textContent = "💥 BANCAROTTA! Perdi tutto, gira ancora!";
+  } else if (w.val === "PASS") {
+    mode = "SPIN";
+    document.getElementById("status-msg").textContent = "⏭️ PASSA! Gira di nuovo la ruota!";
+  } else {
+    currentSpinVal = w.val; mode = "CONSONANT";
+    document.getElementById("status-msg").textContent = "🎯 " + w.label + "! Scegli una CONSONANTE!";
+  }
+  updateUI();
+}
+function enableVowels() {
+  if (score < VOWEL_COST) return;
+  mode = "VOWEL";
+  document.getElementById("status-msg").textContent = "🅰️ Scegli una VOCALE (costo 250€)!";
+  updateUI();
+}
+function pickLetter(ch) {
+  usedLetters.add(ch);
+  let count = 0;
+  for (let i = 0; i < currentPhrase.length; i++) if (currentPhrase[i] === ch) count++;
+  if (mode === "VOWEL") {
+    score -= VOWEL_COST;
+    if (count > 0) {
+      revealed.add(ch);
+      document.getElementById("status-msg").textContent = "✅ Ci sono " + count + " '" + ch + "'! Gira o dai la soluzione!";
+    } else {
+      document.getElementById("status-msg").textContent = "❌ Nessuna '" + ch + "'! Gira la ruota!";
+    }
+  } else if (mode === "CONSONANT") {
+    if (count > 0) {
+      revealed.add(ch);
+      const won = count * currentSpinVal;
+      score += won;
+      document.getElementById("status-msg").textContent = "✅ " + count + " '" + ch + "' (+ " + won + "€)! Gira o compra vocale!";
+    } else {
+      document.getElementById("status-msg").textContent = "❌ Nessuna '" + ch + "'! Gira di nuovo!";
+    }
+  }
+  mode = "SPIN";
+  buildBoard(); updateUI(); checkAutoWin();
+}
+function checkAutoWin() {
+  const allRevealed = currentPhrase.split("").every(ch => ch === " " || revealed.has(ch));
+  if (allRevealed) triggerWin();
+}
+function openSolveModal() {
+  document.getElementById("modal-cat").textContent = "INDIZIO: " + currentCat;
+  document.getElementById("solve-input").value = "";
+  document.getElementById("solve-modal").style.display = "flex";
+  setTimeout(() => document.getElementById("solve-input").focus(), 100);
+}
+function closeSolveModal() { document.getElementById("solve-modal").style.display = "none"; }
+function checkSolution() {
+  const guess = document.getElementById("solve-input").value.trim().toUpperCase().replace(/\s+/g, " ");
+  closeSolveModal();
+  if (guess === currentPhrase) {
+    currentPhrase.split("").forEach(ch => { if (ch !== " ") revealed.add(ch); });
+    buildBoard();
+    if (score < 500) score += 500;
+    triggerWin();
+  } else {
+    document.getElementById("status-msg").textContent = "❌ Soluzione errata! Gira di nuovo la ruota!";
+  }
+}
+function triggerWin() {
+  document.getElementById("win-phrase").textContent = currentPhrase;
+  document.getElementById("win-score").textContent = "Montepremi finale: " + score + " €";
+  document.getElementById("win-modal").style.display = "flex";
+}
+function newGame() {
+  document.getElementById("win-modal").style.display = "none";
+  const item = PHRASES[Math.floor(Math.random() * PHRASES.length)];
+  currentPhrase = item.text; currentCat = item.cat;
+  revealed = new Set(); usedLetters = new Set();
+  score = 0; mode = "SPIN";
+  document.getElementById("cat-text").textContent = currentCat;
+  document.getElementById("status-msg").textContent = "Gira la ruota per iniziare!";
+  buildBoard(); buildKeyboard(); drawWheel(); updateUI();
+}
+newGame();
+</script>
+</body>
+</html>
